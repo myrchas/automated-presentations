@@ -1,0 +1,150 @@
+\documentclass[12pt,a4paper]{article}
+
+% ── Packages ────────────────────────────────────────────────────────────────
+\usepackage[top=2cm,bottom=2.5cm,left=2.5cm,right=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\usepackage{hyperref}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{mdframed}
+\usepackage{enumitem}
+\usepackage{multicol}
+\usepackage{calc}
+
+% ── Brand colours ────────────────────────────────────────────────────────────
+\definecolor{BrandBlue}{HTML}{1D4ED8}
+\definecolor{BrandDark}{HTML}{111827}
+\definecolor{AccentGray}{HTML}{6B7280}
+\definecolor{LightGray}{HTML}{F3F4F6}
+\definecolor{TableHeader}{HTML}{1D4ED8}
+\definecolor{TableAlt}{HTML}{EFF6FF}
+\definecolor{PositiveGreen}{HTML}{16A34A}
+\definecolor{NegativeRed}{HTML}{DC2626}
+
+% ── Typography ───────────────────────────────────────────────────────────────
+\hypersetup{colorlinks=true,linkcolor=BrandBlue,urlcolor=BrandBlue}
+\titleformat{\section}{\large\bfseries\color{BrandBlue}}{}{0em}{}[\color{BrandBlue}\rule{\linewidth}{1pt}]
+\titleformat{\subsection}{\normalsize\bfseries\color{BrandDark}}{}{0em}{}
+
+% ── Header / footer ──────────────────────────────────────────────────────────
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyhead[L]{\small\color{AccentGray}{{ report.title | tex_escape }}}
+\fancyhead[R]{\small\color{AccentGray}\thepage}
+\fancyfoot[C]{\small\color{AccentGray}Generated automatically}
+
+% ── Helpers ──────────────────────────────────────────────────────────────────
+\newcommand{\kpibox}[3]{%
+  \begin{mdframed}[backgroundcolor=LightGray,linewidth=0pt,innertopmargin=10pt,innerbottommargin=10pt,innerrightmargin=10pt,innerleftmargin=10pt]
+    \centering
+    {\LARGE\bfseries\color{BrandBlue}#1}\\[4pt]
+    {\small\color{BrandDark}#2}\\
+    \ifx&#3&\else{\small\color{AccentGray}#3}\fi
+  \end{mdframed}
+}
+
+\newcommand{\insightbox}[1]{%
+  \begin{mdframed}[backgroundcolor=LightGray,linewidth=1pt,linecolor=BrandBlue,innertopmargin=6pt,innerbottommargin=6pt]
+    \small\color{AccentGray}\textbf{Insight:} #1
+  \end{mdframed}
+}
+
+% ════════════════════════════════════════════════════════════════════════════
+\begin{document}
+
+% ── Cover page ───────────────────────────────────────────────────────────────
+\begin{titlepage}
+  \pagecolor{BrandBlue}
+  \color{white}
+  \vspace*{5cm}
+  \begin{center}
+    {\Huge\bfseries {{ report.title | tex_escape }}}\\[1.5em]
+    {\Large {{ report.subtitle | tex_escape }}}\\[3em]
+    {\normalsize\color{white!70!BrandBlue} Generated on \today}
+  \end{center}
+  \vfill
+\end{titlepage}
+\nopagecolor
+
+% ── Slides ───────────────────────────────────────────────────────────────────
+{% for slide in report.slides %}
+
+{% if slide.type == 'executive_summary' %}
+\section*{Executive Summary}
+
+\begin{mdframed}[backgroundcolor=LightGray,linewidth=2pt,linecolor=BrandBlue,innertopmargin=12pt,innerbottommargin=12pt]
+  {\large\bfseries\color{BrandBlue} {{ slide.headline | tex_escape }}}
+\end{mdframed}
+
+\vspace{0.5em}
+\begin{itemize}[leftmargin=1.5em,itemsep=4pt]
+  {% for bullet in slide.bullets %}
+  \item {{ bullet | tex_escape }}
+  {% endfor %}
+\end{itemize}
+
+{% elif slide.type == 'chart' %}
+\section*{ {{ slide.title | tex_escape }} }
+
+{% if slide.chart_image %}
+\begin{center}
+  \includegraphics[width=0.92\linewidth]{{"{"}}{{slide.chart_image}}{{"}"}} 
+\end{center}
+{% endif %}
+
+\insightbox{ {{ slide.insight | tex_escape }} }
+
+{% elif slide.type == 'table' %}
+\section*{ {{ slide.title | tex_escape }} }
+
+{% if slide.table_rows %}
+\begin{center}
+\small
+\begin{longtable}{%
+  {% for col in slide.columns %}l {% endfor %}
+}
+\toprule
+{% for col in slide.columns %}\textbf{ {{ col | tex_escape }} }{% if not loop.last %} & {% endif %}{% endfor %} \\
+\midrule
+\endhead
+{% for row in slide.table_rows %}
+{% if loop.index is even %}\rowcolor{TableAlt}{% endif %}{% for val in row %}{{ val | tex_escape }}{% if not loop.last %} & {% endif %}{% endfor %} \\
+{% endfor %}
+\bottomrule
+\end{longtable}
+\end{center}
+{% endif %}
+
+{% if slide.insight %}
+\insightbox{ {{ slide.insight | tex_escape }} }
+{% endif %}
+
+{% elif slide.type == 'text' %}
+\section*{ {{ slide.title | tex_escape }} }
+
+{{ slide.body | tex_escape }}
+
+{% elif slide.type == 'kpi_grid' %}
+\section*{ {{ slide.title | tex_escape }} }
+
+\vspace{0.5em}
+\begin{multicols}{ {{ [slide.kpis | length, 3] | min }} }
+{% for kpi in slide.kpis %}
+\kpibox{ {{ kpi.value | tex_escape }} }{ {{ kpi.label | tex_escape }} }{ {{ kpi.delta | tex_escape if kpi.delta else '' }} }
+\vspace{0.5em}
+{% endfor %}
+\end{multicols}
+
+{% endif %}
+{% endfor %}
+
+\end{document}

@@ -1,0 +1,24 @@
+# Web framework
+fastapi>=0.111.0
+uvicorn[standard]>=0.29.0
+python-multipart>=0.0.9
+
+# LLM
+openai>=1.30.0
+
+# Data
+pandas>=2.2.0
+tabulate>=0.9.0        # for DataFrame.to_markdown()
+
+# Charts
+matplotlib>=3.9.0
+seaborn>=0.13.0
+
+# Presentation rendering
+python-pptx>=0.6.23
+
+# LaTeX templating
+Jinja2>=3.1.4
+
+# Validation
+pydantic>=2.7.0

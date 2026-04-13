@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ReportGen — Automated Business Reports</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eff6ff', 100: '#dbeafe', 200: '#bfdbfe',
+              600: '#2563eb', 700: '#1d4ed8', 800: '#1e40af',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner { animation: spin 0.9s linear infinite; }
+    @keyframes progress {
+      0%   { width: 0%; }
+      50%  { width: 68%; }
+      90%  { width: 87%; }
+      100% { width: 92%; }
+    }
+    .progress-bar { animation: progress 30s ease-in-out forwards; }
+    .drop-active { border-color: #2563eb !important; background: #eff6ff; }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-blue-50 via-white to-slate-50">
+
+<!-- Header -->
+<header class="border-b border-gray-200 bg-white/80 backdrop-blur-sm sticky top-0 z-10">
+  <div class="max-w-3xl mx-auto px-6 py-4 flex items-center gap-3">
+    <div class="w-8 h-8 rounded-lg bg-brand-700 flex items-center justify-center">
+      <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>
+      </svg>
+    </div>
+    <span class="font-semibold text-gray-900 text-lg">ReportGen</span>
+    <span class="ml-1 text-xs bg-blue-100 text-brand-700 px-2 py-0.5 rounded-full font-medium">Beta</span>
+  </div>
+</header>
+
+<main class="max-w-3xl mx-auto px-6 py-12 space-y-8">
+
+  <!-- Hero -->
+  <div class="text-center space-y-3">
+    <h1 class="text-4xl font-bold text-gray-900 tracking-tight">Turn your data into a polished report</h1>
+    <p class="text-gray-500 text-lg max-w-xl mx-auto">
+      Upload a CSV, describe what you want, and get a professional PowerPoint or PDF in seconds — powered by GPT-4o.
+    </p>
+  </div>
+
+  <!-- Steps indicator -->
+  <div class="flex items-center justify-center gap-4 text-sm">
+    <div class="flex items-center gap-2">
+      <div class="w-6 h-6 rounded-full bg-brand-700 text-white text-xs font-bold flex items-center justify-center">1</div>
+      <span class="text-gray-600 font-medium">Upload CSV</span>
+    </div>
+    <svg class="w-4 h-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+    <div class="flex items-center gap-2">
+      <div class="w-6 h-6 rounded-full bg-brand-700 text-white text-xs font-bold flex items-center justify-center">2</div>
+      <span class="text-gray-600 font-medium">Describe report</span>
+    </div>
+    <svg class="w-4 h-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+    <div class="flex items-center gap-2">
+      <div class="w-6 h-6 rounded-full bg-brand-700 text-white text-xs font-bold flex items-center justify-center">3</div>
+      <span class="text-gray-600 font-medium">Download</span>
+    </div>
+  </div>
+
+  <!-- Card -->
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-200 divide-y divide-gray-100">
+
+    <!-- ① File upload -->
+    <section class="p-6 space-y-3">
+      <h2 class="font-semibold text-gray-800 flex items-center gap-2">
+        <svg class="w-4 h-4 text-brand-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+        Upload your CSV
+      </h2>
+      <!-- Sample data banner -->
+      <div class="flex items-center gap-3 rounded-lg bg-blue-50 border border-blue-200 px-4 py-3">
+        <svg class="w-4 h-4 text-brand-700 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/>
+        </svg>
+        <p class="text-sm text-blue-800 flex-1">
+          No CSV handy? Try the built-in <strong>Superstore Sales 2023</strong> sample dataset (1,200 orders, 11 columns).
+        </p>
+        <button onclick="loadSample()" id="loadSampleBtn"
+          class="shrink-0 text-xs font-semibold bg-brand-700 text-white px-3 py-1.5 rounded-lg hover:bg-brand-800 transition-colors">
+          Load sample
+        </button>
+      </div>
+
+      <div id="dropzone"
+           class="cursor-pointer rounded-xl border-2 border-dashed border-gray-300 hover:border-brand-600 transition-colors p-8 text-center"
+           onclick="document.getElementById('fileInput').click()"
+           ondragover="event.preventDefault();this.classList.add('drop-active')"
+           ondragleave="this.classList.remove('drop-active')"
+           ondrop="handleDrop(event)">
+        <input id="fileInput" type="file" accept=".csv" class="hidden" onchange="handleFile(this.files[0])"/>
+        <div id="dropPlaceholder" class="space-y-1 text-gray-400">
+          <svg class="w-8 h-8 mx-auto" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          <p class="font-medium">Drop a CSV here, or click to browse</p>
+          <p class="text-sm">Up to 20 MB</p>
+        </div>
+        <div id="fileInfo" class="hidden flex items-center justify-center gap-3">
+          <svg class="w-5 h-5 text-brand-700 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
+          </svg>
+          <div class="text-left">
+            <p id="fileName" class="font-medium text-gray-900"></p>
+            <p id="fileSize" class="text-sm text-gray-400"></p>
+          </div>
+          <button onclick="clearFile(event)" class="ml-2 p-1 rounded-full hover:bg-gray-200 text-gray-400">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ② Prompt -->
+    <section class="p-6 space-y-3">
+      <h2 class="font-semibold text-gray-800 flex items-center gap-2">
+        <svg class="w-4 h-4 text-brand-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
+        </svg>
+        Describe your report
+      </h2>
+      <textarea id="promptInput" rows="4"
+        placeholder="e.g. Create a board-level Q1 sales summary, highlight top-performing regions and products."
+        oninput="setFieldError('promptInput', false)"
+        class="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-600 focus:border-transparent resize-none"></textarea>
+      <div class="space-y-1">
+        <p class="text-xs text-gray-400 font-medium uppercase tracking-wide">Try an example</p>
+        <div class="flex flex-wrap gap-2" id="examples"></div>
+      </div>
+    </section>
+
+    <!-- ③ Format + API key -->
+    <section class="p-6 space-y-5">
+      <div class="grid sm:grid-cols-2 gap-5">
+        <div class="space-y-2">
+          <label class="font-semibold text-gray-800 text-sm block">Output format</label>
+          <div class="flex rounded-lg border border-gray-300 overflow-hidden">
+            <button id="btnPptx" onclick="setFormat('pptx')"
+              class="flex-1 py-2.5 text-sm font-medium bg-brand-700 text-white transition-colors">
+              PowerPoint (.pptx)
+            </button>
+            <button id="btnPdf" onclick="setFormat('pdf')"
+              class="flex-1 py-2.5 text-sm font-medium bg-white text-gray-600 hover:bg-gray-50 transition-colors">
+              PDF (LaTeX)
+            </button>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <label class="font-semibold text-gray-800 text-sm block">OpenAI API key</label>
+          <input id="apiKeyInput" type="password" placeholder="sk-..."
+            oninput="setFieldError('apiKeyInput', false)"
+            class="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 focus:border-transparent"/>
+          <p class="text-xs text-gray-400">Used only for this request. Never stored.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ④ Action / Status -->
+    <section class="p-6" id="actionSection">
+      <!-- Idle -->
+      <div id="stateIdle">
+        <!-- Inline validation errors -->
+        <div id="validationErrors" class="hidden mb-4 rounded-lg bg-red-50 border border-red-200 px-4 py-3 space-y-1">
+          <p class="text-sm font-semibold text-red-700">Please fix the following before generating:</p>
+          <ul id="validationList" class="list-disc list-inside text-sm text-red-600 space-y-0.5"></ul>
+        </div>
+        <button onclick="generate()"
+          class="w-full py-3.5 rounded-xl font-semibold text-white bg-brand-700 hover:bg-brand-800 transition-colors flex items-center justify-center gap-2 text-base"
+          id="generateBtn">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>
+          </svg>
+          Generate Report
+        </button>
+      </div>
+
+      <!-- Generating -->
+      <div id="stateGenerating" class="hidden flex flex-col items-center gap-4 py-4">
+        <svg class="w-10 h-10 text-brand-700 spinner" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M21 12a9 9 0 1 1-6.219-8.56"/>
+        </svg>
+        <div class="text-center">
+          <p class="font-semibold text-gray-900">Generating your report…</p>
+          <p class="text-sm text-gray-400 mt-1">This usually takes 15–45 seconds depending on your data.</p>
+        </div>
+        <div class="w-full max-w-sm h-1.5 bg-gray-100 rounded-full overflow-hidden">
+          <div id="progressBar" class="h-full bg-brand-600 rounded-full" style="width:0%"></div>
+        </div>
+      </div>
+
+      <!-- Done -->
+      <div id="stateDone" class="hidden flex flex-col items-center gap-4 py-4">
+        <svg class="w-10 h-10 text-green-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+        </svg>
+        <div class="text-center">
+          <p class="font-semibold text-gray-900">Your report is ready!</p>
+          <p id="doneFilename" class="text-sm text-gray-400 mt-1"></p>
+        </div>
+        <div class="flex gap-3">
+          <a id="downloadLink" href="#" download
+            class="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-brand-700 text-white font-semibold hover:bg-brand-800 transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            Download
+          </a>
+          <button onclick="resetState()"
+            class="px-6 py-2.5 rounded-xl border border-gray-300 text-gray-600 hover:bg-gray-50 font-medium transition-colors">
+            New report
+          </button>
+        </div>
+      </div>
+
+      <!-- Error -->
+      <div id="stateError" class="hidden flex flex-col items-center gap-4 py-4">
+        <svg class="w-10 h-10 text-red-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <div class="text-center">
+          <p class="font-semibold text-gray-900">Something went wrong</p>
+          <p id="errorMsg" class="text-sm text-red-500 mt-1 max-w-md"></p>
+        </div>
+        <button onclick="resetState()"
+          class="px-6 py-2.5 rounded-xl border border-gray-300 text-gray-600 hover:bg-gray-50 font-medium transition-colors">
+          Try again
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <p class="text-center text-xs text-gray-400">
+    Your data is processed on your own infrastructure and never stored.
+    API keys are sent directly to OpenAI and not logged.
+  </p>
+</main>
+
+<script>
+  const SAMPLE_PROMPT = "Create a board-level business report for 2023 Superstore sales. Include an executive summary, KPIs (total sales, total profit, total orders), top regions by sales, sales by category, top 10 products by revenue, and a profit vs. sales analysis.";
+
+  const EXAMPLES = [
+    "Create a board-level summary of quarterly sales performance, highlight top regions and products.",
+    "Analyse customer churn trends and show which segments are most at risk.",
+    "Build an executive overview of marketing campaign performance with ROI breakdown.",
+  ];
+
+  let selectedFile = null;
+  let selectedFormat = 'pptx';
+  let pollTimer = null;
+  let downloadObjectUrl = null;
+
+  // Populate example prompts
+  const examplesEl = document.getElementById('examples');
+  EXAMPLES.forEach(ex => {
+    const btn = document.createElement('button');
+    btn.className = 'text-xs bg-gray-100 hover:bg-blue-100 hover:text-brand-700 text-gray-600 px-2.5 py-1 rounded-full transition-colors';
+    btn.textContent = ex.slice(0, 48) + '…';
+    btn.onclick = () => document.getElementById('promptInput').value = ex;
+    examplesEl.appendChild(btn);
+  });
+
+  async function loadSample() {
+    const btn = document.getElementById('loadSampleBtn');
+    btn.textContent = 'Loading…';
+    btn.disabled = true;
+    try {
+      const res  = await fetch('/samples/superstore_sales_2023.csv');
+      const blob = await res.blob();
+      const file = new File([blob], 'superstore_sales_2023.csv', { type: 'text/csv' });
+      handleFile(file);
+      // Pre-fill the prompt if it's empty
+      const promptEl = document.getElementById('promptInput');
+      if (!promptEl.value.trim()) promptEl.value = SAMPLE_PROMPT;
+      btn.textContent = '✓ Loaded';
+    } catch {
+      btn.textContent = 'Failed';
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function handleDrop(e) {
+    e.preventDefault();
+    document.getElementById('dropzone').classList.remove('drop-active');
+    const f = e.dataTransfer.files[0];
+    if (f && f.name.endsWith('.csv')) handleFile(f);
+  }
+
+  function handleFile(f) {
+    if (!f) return;
+    selectedFile = f;
+    document.getElementById('dropPlaceholder').classList.add('hidden');
+    document.getElementById('fileInfo').classList.remove('hidden');
+    document.getElementById('fileName').textContent = f.name;
+    document.getElementById('fileSize').textContent = (f.size / 1024).toFixed(1) + ' KB';
+    document.getElementById('dropzone').classList.add('border-brand-600', 'bg-blue-50');
+    setFieldError('dropzone', false);
+  }
+
+  function clearFile(e) {
+    e.stopPropagation();
+    selectedFile = null;
+    document.getElementById('fileInput').value = '';
+    document.getElementById('dropPlaceholder').classList.remove('hidden');
+    document.getElementById('fileInfo').classList.add('hidden');
+    document.getElementById('dropzone').classList.remove('border-brand-600', 'bg-blue-50');
+  }
+
+  function setFormat(fmt) {
+    selectedFormat = fmt;
+    const active = 'bg-brand-700 text-white';
+    const inactive = 'bg-white text-gray-600 hover:bg-gray-50';
+    document.getElementById('btnPptx').className = `flex-1 py-2.5 text-sm font-medium transition-colors ${fmt === 'pptx' ? active : inactive}`;
+    document.getElementById('btnPdf').className  = `flex-1 py-2.5 text-sm font-medium transition-colors ${fmt === 'pdf'  ? active : inactive}`;
+  }
+
+  function showState(name) {
+    ['Idle','Generating','Done','Error'].forEach(s =>
+      document.getElementById('state'+s).classList.toggle('hidden', s.toLowerCase() !== name)
+    );
+  }
+
+  function resetState() {
+    if (pollTimer) clearTimeout(pollTimer);
+    if (downloadObjectUrl) URL.revokeObjectURL(downloadObjectUrl);
+    downloadObjectUrl = null;
+    showState('idle');
+  }
+
+  function setFieldError(id, hasError) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.toggle('border-red-400', hasError);
+    el.classList.toggle('ring-red-300', hasError);
+    el.classList.toggle('border-gray-300', !hasError);
+  }
+
+  async function generate() {
+    const prompt = document.getElementById('promptInput').value.trim();
+    const apiKey = document.getElementById('apiKeyInput').value.trim();
+
+    // Collect validation errors
+    const errors = [];
+    if (!selectedFile) errors.push('Upload a CSV file (or click "Load sample").');
+    if (!prompt)       errors.push('Describe what report you want in the text box.');
+    if (!apiKey)       errors.push('Enter your OpenAI API key (starts with sk-).');
+
+    // Highlight fields
+    setFieldError('dropzone',    !selectedFile);
+    setFieldError('promptInput', !prompt);
+    setFieldError('apiKeyInput', !apiKey);
+
+    // Show / hide validation banner
+    const errBox  = document.getElementById('validationErrors');
+    const errList = document.getElementById('validationList');
+    if (errors.length > 0) {
+      errList.innerHTML = errors.map(e => `<li>${e}</li>`).join('');
+      errBox.classList.remove('hidden');
+      errBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      return;
+    }
+    errBox.classList.add('hidden');
+
+    showState('generating');
+    // Restart progress bar animation
+    const bar = document.getElementById('progressBar');
+    bar.style.animation = 'none';
+    bar.offsetHeight; // reflow
+    bar.style.animation = 'progress 30s ease-in-out forwards';
+
+    const body = new FormData();
+    body.append('file', selectedFile);
+    body.append('prompt', prompt);
+    body.append('format', selectedFormat);
+    body.append('openai_api_key', apiKey);
+
+    try {
+      const res = await fetch('/api/generate', { method: 'POST', body });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ detail: 'Unknown error' }));
+        showError(err.detail || 'Server error.');
+        return;
+      }
+      const { job_id } = await res.json();
+      schedulePoll(job_id, 1500);
+    } catch (e) {
+      showError('Could not reach the server. Is the backend running?');
+    }
+  }
+
+  function schedulePoll(jobId, delay) {
+    pollTimer = setTimeout(() => poll(jobId, delay), delay);
+  }
+
+  async function poll(jobId, delay) {
+    try {
+      const res  = await fetch(`/api/status/${jobId}`);
+      const data = await res.json();
+
+      if (data.status === 'done') {
+        const dlRes  = await fetch(`/api/download/${jobId}`);
+        const blob   = await dlRes.blob();
+        const url    = URL.createObjectURL(blob);
+        const cd     = dlRes.headers.get('content-disposition') || '';
+        const match  = cd.match(/filename="(.+?)"/);
+        const name   = match ? match[1] : `report.${selectedFormat}`;
+        downloadObjectUrl = url;
+        document.getElementById('downloadLink').href = url;
+        document.getElementById('downloadLink').download = name;
+        document.getElementById('doneFilename').textContent = name;
+        showState('done');
+        return;
+      }
+      if (data.status === 'failed') {
+        showError(data.error || 'Generation failed.');
+        return;
+      }
+      schedulePoll(jobId, Math.min(delay * 1.3, 5000));
+    } catch {
+      showError('Network error while checking status.');
+    }
+  }
+
+  function showError(msg) {
+    document.getElementById('errorMsg').textContent = msg;
+    showState('error');
+  }
+</script>
+</body>
+</html>

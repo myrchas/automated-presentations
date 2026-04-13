@@ -1,0 +1,23 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.env
+*.egg-info/
+dist/
+build/
+
+# Output files
+backend/output/
+
+# Node
+frontend/node_modules/
+frontend/.next/
+
+# macOS
+.DS_Store
+
+# Misc
+*.log
+/tmp/
